@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arabic Numerals Tester</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&display=swap" rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f9f8f6;
+            --text: #1a1a1a;
+            --muted: #aaa;
+            --accent: #1a1a1a;
+            --correct: #2d8a4e;
+            --wrong: #c0392b;
+            --card-bg: #fff;
+            --border: #e8e8e8;
+            --timer-duration: 2s;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 36px;
+            width: 100%;
+            max-width: 420px;
+            padding: 24px 20px;
+        }
+
+        /* Top row: score + controls */
+        .top-row {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .score-bar {
+            display: flex;
+            gap: 24px;
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--muted);
+            letter-spacing: 0.03em;
+        }
+
+        .score-bar span strong {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* Icon buttons */
+        .icon-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--card-bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            transition: color 0.2s, border-color 0.2s, background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover {
+            color: var(--text);
+            border-color: #ccc;
+        }
+
+        .icon-btn.active {
+            color: var(--text);
+            border-color: var(--text);
+            background: var(--text);
+            color: #fff;
+        }
+
+        .icon-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Card */
+        .card-wrap {
+            width: 100%;
+            position: relative;
+        }
+
+        /* Collapsible rows below card */
+        .below-card {
+            width: 100%;
+            display: contents;
+        }
+
+        .below-card.hidden>* {
+            display: none;
+        }
+
+        /* SVG timer ring around card */
+        .timer-ring {
+            position: absolute;
+            inset: -6px;
+            width: calc(100% + 12px);
+            height: calc(100% + 12px);
+            pointer-events: none;
+            border-radius: 26px;
+            overflow: visible;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .timer-ring.visible {
+            opacity: 1;
+        }
+
+        .timer-ring rect {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 2;
+            rx: 20;
+        }
+
+        .timer-ring .ring-progress {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 2;
+            rx: 20;
+            stroke-linecap: round;
+            transition: stroke 0.2s;
+        }
+
+        .timer-ring.danger .ring-progress {
+            stroke: var(--wrong);
+        }
+
+        .card {
+            width: 100%;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 40px;
+            position: relative;
+            transition: border-color 0.2s;
+        }
+
+        .card.correct {
+            border-color: var(--correct);
+        }
+
+        .card.wrong {
+            border-color: var(--wrong);
+        }
+
+        .numeral {
+            font-size: 120px;
+            line-height: 1;
+            user-select: none;
+            transition: opacity 0.15s;
+            font-family: 'Geeza Pro', 'Arabic Typesetting', 'Traditional Arabic', 'Amiri', 'Noto Naskh Arabic', serif;
+        }
+
+        .hint {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 20px;
+            min-height: 20px;
+            letter-spacing: 0.02em;
+        }
+
+        /* Input */
+        .input-wrap {
+            width: 100%;
+        }
+
+        input {
+            width: 100%;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            background: var(--card-bg);
+            font-family: 'Inter', sans-serif;
+            font-size: 28px;
+            font-weight: 300;
+            color: var(--text);
+            text-align: center;
+            padding: 18px 20px;
+            outline: none;
+            transition: border-color 0.2s, color 0.2s;
+            letter-spacing: 0.05em;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        input.correct {
+            border-color: var(--correct);
+            color: var(--correct);
+        }
+
+        input.wrong {
+            border-color: var(--wrong);
+            color: var(--wrong);
+        }
+
+        /* Feedback */
+        .feedback {
+            font-size: 13px;
+            font-weight: 500;
+            min-height: 20px;
+            letter-spacing: 0.03em;
+            transition: opacity 0.3s;
+        }
+
+        .feedback.correct {
+            color: var(--correct);
+        }
+
+        .feedback.wrong {
+            color: var(--wrong);
+        }
+
+        .feedback.hidden {
+            opacity: 0;
+        }
+
+        /* Progress */
+        .progress-track {
+            width: 100%;
+            height: 3px;
+            background: var(--border);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 99px;
+            transition: width 0.4s ease;
+        }
+
+        /* Reference strip */
+        .reference-wrap {
+            width: 100%;
+            overflow: hidden;
+            transition: max-height 0.35s ease, opacity 0.3s ease;
+            max-height: 200px;
+            opacity: 1;
+        }
+
+        .reference-wrap.hidden {
+            max-height: 0;
+            opacity: 0;
+        }
+
+        .reference {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding-top: 2px;
+        }
+
+        .ref-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            min-width: 44px;
+            cursor: default;
+            transition: background 0.15s;
+        }
+
+        .ref-item:hover {
+            background: #f0efe9;
+        }
+
+        .ref-arabic {
+            font-size: 22px;
+            font-family: 'Amiri', 'Noto Naskh Arabic', 'Arabic Typesetting', serif;
+            line-height: 1;
+        }
+
+        .ref-latin {
+            font-size: 10px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        /* Trouble panel — absolute overlay inside card-wrap */
+        .trouble-overlay {
+            position: absolute;
+            inset: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px 22px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            overflow-y: auto;
+            z-index: 2;
+        }
+
+        .trouble-overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .trouble-header {
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding-bottom: 2px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .trouble-empty {
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .trouble-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .trouble-sym {
+            font-size: 30px;
+            font-family: 'Geeza Pro', 'Arabic Typesetting', 'Traditional Arabic', 'Amiri', 'Noto Naskh Arabic', serif;
+            line-height: 1;
+            width: 36px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .trouble-digit {
+            font-size: 12px;
+            color: var(--muted);
+            width: 14px;
+            flex-shrink: 0;
+        }
+
+        .trouble-bar-track {
+            flex: 1;
+            height: 5px;
+            background: var(--border);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .trouble-bar-fill {
+            height: 100%;
+            background: var(--wrong);
+            border-radius: 99px;
+            transition: width 0.5s ease;
+        }
+
+        .trouble-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--wrong);
+            width: 28px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- Top row -->
+        <div class="top-row">
+            <div class="score-bar">
+                <span>Correct <strong id="correct-count">0</strong></span>
+                <span>Streak <strong id="streak-count">0</strong></span>
+                <span>Total <strong id="total-count">0</strong></span>
+            </div>
+            <div class="icon-group">
+                <!-- Trouble numbers toggle -->
+                <button class="icon-btn" id="trouble-btn" title="Show trouble numbers">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10" />
+                        <line x1="12" y1="20" x2="12" y2="4" />
+                        <line x1="6" y1="20" x2="6" y2="14" />
+                    </svg>
+                </button>
+                <!-- Timer toggle -->
+                <button class="icon-btn" id="timer-btn" title="Toggle timed mode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="13" r="8" />
+                        <path d="M12 9v4l2.5 2.5" />
+                        <path d="M9.5 3h5" />
+                        <path d="M12 3v2" />
+                    </svg>
+                </button>
+                <!-- Eye toggle -->
+                <button class="icon-btn active" id="eye-btn" title="Toggle reference strip">
+                    <!-- Eye open (default) -->
+                    <svg id="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                    <!-- Eye closed (hidden) -->
+                    <svg id="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                        <path d="M17.94 17.94A10.95 10.95 0 0 1 12 20C5 20 1 12 1 12a18.1 18.1 0 0 1 5.06-5.94" />
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Card with optional timer ring -->
+        <div class="card-wrap" id="card-wrap">
+            <!-- Timer ring SVG (drawn via JS) -->
+            <svg class="timer-ring" id="timer-ring" preserveAspectRatio="none">
+                <rect id="ring-bg" width="100%" height="100%" rx="20" />
+                <rect id="ring-fg" class="ring-progress" width="100%" height="100%" rx="20" />
+            </svg>
+
+            <div class="card" id="card">
+                <div class="numeral" id="numeral">٥</div>
+                <div class="hint" id="hint"></div>
+            </div>
+
+            <!-- Trouble overlay (sits on top of card) -->
+            <div class="trouble-overlay" id="trouble-overlay">
+                <div class="trouble-header">Trouble numbers</div>
+                <div id="trouble-list">
+                    <div class="trouble-empty">No mistakes yet — keep going!</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-wrap" id="input-wrap">
+            <input type="text" id="answer" inputmode="numeric" placeholder="type the number" maxlength="1"
+                autocomplete="off" autofocus />
+        </div>
+
+        <div class="feedback hidden" id="feedback">—</div>
+
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+
+        <!-- Reference strip (collapsible) -->
+        <div class="reference-wrap" id="reference-wrap">
+            <div class="reference">
+                <div class="ref-item"><span class="ref-arabic">٠</span><span class="ref-latin">0</span></div>
+                <div class="ref-item"><span class="ref-arabic">١</span><span class="ref-latin">1</span></div>
+                <div class="ref-item"><span class="ref-arabic">٢</span><span class="ref-latin">2</span></div>
+                <div class="ref-item"><span class="ref-arabic">٣</span><span class="ref-latin">3</span></div>
+                <div class="ref-item"><span class="ref-arabic">٤</span><span class="ref-latin">4</span></div>
+                <div class="ref-item"><span class="ref-arabic">٥</span><span class="ref-latin">5</span></div>
+                <div class="ref-item"><span class="ref-arabic">٦</span><span class="ref-latin">6</span></div>
+                <div class="ref-item"><span class="ref-arabic">٧</span><span class="ref-latin">7</span></div>
+                <div class="ref-item"><span class="ref-arabic">٨</span><span class="ref-latin">8</span></div>
+                <div class="ref-item"><span class="ref-arabic">٩</span><span class="ref-latin">9</span></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const ARABIC = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        const TIMER_DURATION = 2000; // ms
+
+        // Elements
+        const numeralEl = document.getElementById('numeral');
+        const answerEl = document.getElementById('answer');
+        const hintEl = document.getElementById('hint');
+        const feedbackEl = document.getElementById('feedback');
+        const cardEl = document.getElementById('card');
+        const correctEl = document.getElementById('correct-count');
+        const streakEl = document.getElementById('streak-count');
+        const totalEl = document.getElementById('total-count');
+        const progressFill = document.getElementById('progress-fill');
+        const eyeBtn = document.getElementById('eye-btn');
+        const eyeOpen = document.getElementById('eye-open');
+        const eyeClosed = document.getElementById('eye-closed');
+        const refWrap = document.getElementById('reference-wrap');
+        const timerBtn = document.getElementById('timer-btn');
+        const timerRing = document.getElementById('timer-ring');
+        const ringFg = document.getElementById('ring-fg');
+        const troubleBtn = document.getElementById('trouble-btn');
+        const troubleOverlay = document.getElementById('trouble-overlay');
+        const troubleList = document.getElementById('trouble-list');
+        const inputWrap = document.getElementById('input-wrap');
+
+        // State
+        let current = 0;
+        let correctCount = 0;
+        let streak = 0;
+        let total = 0;
+        let locked = false;
+        let refVisible = true;
+        let timedMode = false;
+        let troubleVisible = false;
+        let timerInterval = null;
+        let timerStart = null;
+        let timerRAF = null;
+        let perimeter = 0; // SVG path length approx
+
+        // Weighted random + miss tracking
+        let weights = Array(10).fill(1);
+        let missCount = Array(10).fill(0); // per-number miss tally
+
+        function pickNext() {
+            const sum = weights.reduce((a, b) => a + b, 0);
+            let r = Math.random() * sum;
+            for (let i = 0; i < 10; i++) {
+                r -= weights[i];
+                if (r <= 0) return i;
+            }
+            return 9;
+        }
+
+        // --- Eye toggle ---
+        eyeBtn.addEventListener('click', () => {
+            refVisible = !refVisible;
+            refWrap.classList.toggle('hidden', !refVisible);
+            eyeBtn.classList.toggle('active', refVisible);
+            eyeOpen.style.display = refVisible ? '' : 'none';
+            eyeClosed.style.display = refVisible ? 'none' : '';
+        });
+
+        // --- Trouble toggle ---
+        troubleBtn.addEventListener('click', () => {
+            troubleVisible = !troubleVisible;
+            troubleBtn.classList.toggle('active', troubleVisible);
+
+            if (troubleVisible) {
+                // Pause: stop timer, lock input, show overlay
+                stopTimer();
+                locked = true;
+                renderTroubleList();
+                troubleOverlay.classList.add('visible');
+                // Hide input, feedback
+                inputWrap.style.opacity = '0';
+                inputWrap.style.pointerEvents = 'none';
+                feedbackEl.style.opacity = '0';
+            } else {
+                // Resume: hide overlay, restore input, start fresh question
+                troubleOverlay.classList.remove('visible');
+                inputWrap.style.opacity = '';
+                inputWrap.style.pointerEvents = '';
+                feedbackEl.style.opacity = '';
+                showNext();
+            }
+        });
+
+        function renderTroubleList() {
+            const ranked = missCount
+                .map((count, idx) => ({ idx, count }))
+                .filter(x => x.count > 0)
+                .sort((a, b) => b.count - a.count);
+
+            if (ranked.length === 0) {
+                troubleList.innerHTML = '<div class="trouble-empty">No mistakes yet — keep going!</div>';
+                return;
+            }
+            const max = ranked[0].count;
+            troubleList.innerHTML = ranked.map(({ idx, count }) => `
+                <div class="trouble-row">
+                    <span class="trouble-sym">${ARABIC[idx]}</span>
+                    <span class="trouble-digit">${idx}</span>
+                    <div class="trouble-bar-track">
+                        <div class="trouble-bar-fill" style="width:${(count / max) * 100}%"></div>
+                    </div>
+                    <span class="trouble-count">${count}×</span>
+                </div>
+            `).join('');
+        }
+
+        // --- Timer toggle ---
+        timerBtn.addEventListener('click', () => {
+            timedMode = !timedMode;
+            timerBtn.classList.toggle('active', timedMode);
+            if (!timedMode) {
+                stopTimer();
+                timerRing.classList.remove('visible');
+            } else {
+                timerRing.classList.add('visible');
+                startTimer();
+            }
+            answerEl.focus();
+        });
+
+        // --- Timer ring animation ---
+        function getPerimeter() {
+            // Approximate perimeter of the rounded-rect ring (card + 12px inset on each side)
+            // We use the SVG element's bounding box
+            const el = document.getElementById('card-wrap');
+            const w = el.offsetWidth + 12;
+            const h = el.offsetHeight + 12;
+            const r = 26;
+            return 2 * ((w - 2 * r) + (h - 2 * r)) + 2 * Math.PI * r;
+        }
+
+        function setupRing() {
+            const w = document.getElementById('card-wrap').offsetWidth + 12;
+            const h = document.getElementById('card-wrap').offsetHeight + 12;
+            timerRing.setAttribute('width', w);
+            timerRing.setAttribute('height', h);
+            timerRing.style.left = '-6px';
+            timerRing.style.top = '-6px';
+            timerRing.style.position = 'absolute';
+            timerRing.style.width = w + 'px';
+            timerRing.style.height = h + 'px';
+
+            document.getElementById('ring-bg').setAttribute('width', w);
+            document.getElementById('ring-bg').setAttribute('height', h);
+            ringFg.setAttribute('width', w);
+            ringFg.setAttribute('height', h);
+
+            perimeter = getPerimeter();
+            ringFg.style.strokeDasharray = perimeter;
+            ringFg.style.strokeDashoffset = 0;
+        }
+
+        function startTimer() {
+            stopTimer();
+            if (!timedMode) return;
+            setupRing();
+            timerStart = performance.now();
+            timerRing.classList.remove('danger');
+
+            function tick(now) {
+                const elapsed = now - timerStart;
+                const frac = Math.min(elapsed / TIMER_DURATION, 1);
+                const offset = perimeter * frac;
+                ringFg.style.strokeDashoffset = offset;
+                if (frac > 0.65) timerRing.classList.add('danger');
+
+                if (frac >= 1) {
+                    if (!locked) flash(false, true);
+                    return;
+                }
+                timerRAF = requestAnimationFrame(tick);
+            }
+            timerRAF = requestAnimationFrame(tick);
+        }
+
+        function stopTimer() {
+            if (timerRAF) { cancelAnimationFrame(timerRAF); timerRAF = null; }
+            if (timerInterval) { clearTimeout(timerInterval); timerInterval = null; }
+            ringFg.style.strokeDashoffset = 0;
+            timerRing.classList.remove('danger');
+        }
+
+        // --- Core logic ---
+        function showNext() {
+            locked = false;
+            current = pickNext();
+            numeralEl.style.opacity = '0';
+            setTimeout(() => {
+                numeralEl.textContent = ARABIC[current];
+                numeralEl.style.opacity = '1';
+            }, 100);
+            answerEl.value = '';
+            answerEl.className = '';
+            cardEl.className = 'card';
+            hintEl.textContent = '';
+            feedbackEl.className = 'feedback hidden';
+            answerEl.focus();
+
+            if (timedMode) startTimer();
+        }
+
+        function flash(correct, timeout = false) {
+            if (locked) return;
+            stopTimer();
+            total++;
+            totalEl.textContent = total;
+
+            if (correct) {
+                correctCount++;
+                streak++;
+                weights[current] = Math.max(0.5, weights[current] * 0.7);
+                correctEl.textContent = correctCount;
+                streakEl.textContent = streak;
+
+                answerEl.className = 'correct';
+                cardEl.className = 'card correct';
+                feedbackEl.textContent = streak >= 3 ? `✓  ${streak} streak!` : '✓';
+                feedbackEl.className = 'feedback correct';
+            } else {
+                streak = 0;
+                weights[current] = Math.min(5, weights[current] * 1.8);
+                missCount[current]++;
+                if (troubleVisible) renderTroubleList();
+                streakEl.textContent = streak;
+
+                answerEl.className = 'wrong';
+                cardEl.className = 'card wrong';
+                hintEl.textContent = `${ARABIC[current]} = ${current}`;
+                feedbackEl.textContent = timeout ? `⏱  time's up — ${current}` : `✗  it was ${current}`;
+                feedbackEl.className = 'feedback wrong';
+            }
+
+            const pct = total > 0 ? (correctCount / total) * 100 : 0;
+            progressFill.style.width = pct + '%';
+
+            locked = true;
+            setTimeout(showNext, correct ? 500 : 1200);
+        }
+
+        answerEl.addEventListener('input', () => {
+            if (locked) { answerEl.value = ''; return; }
+            const val = answerEl.value.trim();
+            if (val === '') return;
+            if (!/^[0-9]$/.test(val)) { answerEl.value = ''; return; }
+            flash(parseInt(val) === current);
+        });
+
+        answerEl.addEventListener('keydown', (e) => {
+            if (locked) { e.preventDefault(); return; }
+            const arabicMap = { '٠': 0, '١': 1, '٢': 2, '٣': 3, '٤': 4, '٥': 5, '٦': 6, '٧': 7, '٨': 8, '٩': 9 };
+            if (e.key in arabicMap) {
+                e.preventDefault();
+                flash(arabicMap[e.key] === current);
+            }
+        });
+
+        showNext();
+    </script>
+</body>
+
+</html>
